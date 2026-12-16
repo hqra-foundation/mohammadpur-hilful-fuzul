@@ -1,0 +1,28 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HFES ব্যাকআপ ফেরত</title>
+<style>body{font-family:Roboto,Segoe UI,Arial,sans-serif;background:#eef6f1;margin:0;padding:16px;color:#17211e}.c{max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(0,0,0,.08)}h2{margin:0 0 8px;color:#0b6b4f}input,button{width:100%;box-sizing:border-box;padding:13px;margin:6px 0;border-radius:12px;border:1px solid #c7d6cf;font-size:16px}button{background:#0b6b4f;color:#fff;border:0;font-weight:700}button:disabled{opacity:.5}#log{white-space:pre-wrap;font-size:14px;background:#f4f8f6;border-radius:10px;padding:10px;margin-top:10px;min-height:60px}</style></head><body><div class="c">
+<h2>♻️ HFES ব্যাকআপ ফেরত</h2>
+<p style="font-size:14px;color:#4d5d56">শুধু অ্যাডমিনের জন্য। আগে লগইন করুন, তারপর পুরনো সাইট থেকে নেওয়া ব্যাকআপ ফাইল (<b>org-backup-….json</b>) বেছে নিন।</p>
+<input id="e" type="email" placeholder="অ্যাডমিন ইমেইল" autocomplete="username"><input id="p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+<button id="lg">🔐 লগইন</button>
+<input id="f" type="file" accept=".json,application/json" disabled><button id="go" disabled>⬆️ ব্যাকআপ ফেরত দিন</button><div id="log">অপেক্ষা…</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+var CFG={apiKey:"AIzaSyCEpo5LSjEWugJMw1d_rGpKhD0E_BuKWP0",authDomain:"hfes-foundation.firebaseapp.com",projectId:"hfes-foundation",storageBucket:"hfes-foundation.firebasestorage.app",messagingSenderId:"409427435801",appId:"1:409427435801:web:f3ab78e1a80ed8d7f06588"};
+firebase.initializeApp(CFG);var auth=firebase.auth(),db=firebase.firestore(),base=db.collection('org').doc('main');
+var COLS=['people','ledger','blood','events','laws','notices','archive','wmembers','meetings','members'];
+function L(t){var l=document.getElementById('log');l.textContent+='\n'+t;l.scrollTop=l.scrollHeight}
+document.getElementById('lg').onclick=function(){auth.signInWithEmailAndPassword(document.getElementById('e').value.trim(),document.getElementById('p').value).then(function(u){document.getElementById('log').textContent='✅ লগইন: '+u.user.email;document.getElementById('f').disabled=false;document.getElementById('go').disabled=false}).catch(function(e){document.getElementById('log').textContent='❌ লগইন হয়নি: '+(e.code||e.message)})};
+document.getElementById('go').onclick=async function(){
+ var fl=document.getElementById('f').files[0];if(!fl){L('আগে ফাইল বাছুন');return}
+ var b=this;b.disabled=true;
+ try{
+  var o=JSON.parse(await fl.text());var total=0;
+  for(var ci=0;ci<COLS.length;ci++){var c=COLS[ci],arr=Array.isArray(o[c])?o[c]:[];if(!arr.length){L(c+': ০ টি');continue}
+   for(var i=0;i<arr.length;i+=400){var bt=db.batch();arr.slice(i,i+400).forEach(function(d){if(!d||d.id==null)return;bt.set(base.collection(c).doc(String(d.id).replace(/\//g,'-')),d)});await bt.commit()}
+   total+=arr.length;L('✅ '+c+': '+arr.length+' টি');}
+  if(o.info&&Object.keys(o.info).length){await base.collection('meta').doc('info').set(o.info);L('✅ সংঘের তথ্য (info)')}
+  L('\n🎉 শেষ। মোট '+total+' টি রেকর্ড ফেরত এসেছে। এখন মূল সাইট খুলে মিলিয়ে দেখুন।');
+ }catch(e){L('❌ ত্রুটি: '+(e.code||e.message))}
+ b.disabled=false;
+};
+</script></body></html>
